@@ -59,7 +59,8 @@
     "audit:overtime-migration": "node scripts/audit-overtime-migration.cjs",
     "check:phase149-156": "node scripts/test-phase149-156-message-qa.cjs",
     "check:phase157-164": "node scripts/test-phase157-164-ui.cjs",
-    "check:source-export": "node scripts/check-source-export-safety.cjs"
+    "check:source-export": "node scripts/check-source-export-safety.cjs",
+    "check:virtual-office": "node --experimental-strip-types scripts/test-virtual-office-rules.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

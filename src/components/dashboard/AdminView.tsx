@@ -18,6 +18,7 @@ import { AdminWorkersView } from './admin/AdminWorkersView';
 import { AdminSubscriptionsView } from './admin/AdminSubscriptionsView';
 import { AdminCompaniesView } from './admin/AdminCompaniesView';
 import { AdminTasksView } from './admin/AdminTasksView';
+import { VirtualOfficeView } from './virtualOffice/VirtualOfficeView';
 import { ErrorBoundary } from '../common/ErrorBoundary';
 import { ModulePlaceholder } from './common/ModulePlaceholder';
 import { Company, FirmInfo, TaskSourceType } from '../../types';
@@ -174,6 +175,12 @@ export const AdminView: React.FC = () => {
       {/* Main Content Area */}
       <div className="nine-admin-main flex-1 w-full min-w-0">
         {activeKey === 'dashboard' && <AdminDashboardSummary onNavigate={setActiveKey} />}
+
+        {activeKey === 'virtual-office' && (
+          <ErrorBoundary fallbackTitle="가상 사무실 화면 로딩 오류">
+            <VirtualOfficeView companies={companies} />
+          </ErrorBoundary>
+        )}
 
         {activeKey === 'inquiries' && (
           <InquiriesView

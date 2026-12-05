@@ -21,6 +21,7 @@ import {
   Network,
   Activity,
   Settings,
+  Building,
   ChevronDown,
   ChevronRight,
   Menu,
@@ -30,6 +31,7 @@ import {
 
 export type AdminMenuKey =
   | 'dashboard'
+  | 'virtual-office'
   | 'inquiries'
   | 'tasks'
   | 'ai-consulting'
@@ -71,6 +73,7 @@ export const ADMIN_SECTIONS: MenuSection[] = [
     title: '통합노무실',
     items: [
       { key: 'dashboard', label: '대시보드', icon: LayoutDashboard },
+      { key: 'virtual-office', label: '가상 사무실', icon: Building },
       { key: 'inquiries', label: '통합 문의', icon: MessageSquare },
       { key: 'tasks', label: '할 일·마감일', icon: CheckSquare },
       { key: 'ai-consulting', label: 'AI 상담관리', icon: Bot },
