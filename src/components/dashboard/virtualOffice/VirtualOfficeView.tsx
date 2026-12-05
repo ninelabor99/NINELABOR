@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Building2,
   CheckCircle2,
@@ -39,6 +39,9 @@ import {
   handoffKey,
   virtualOfficeStore,
 } from '../../../services/virtualOffice/virtualOfficeStore';
+
+// three.js 는 무거우므로 가상 사무실을 열 때만 불러온다.
+const Office3D = lazy(() => import('./Office3D'));
 
 const EDI_SITE_URL = 'https://www.4insure.or.kr';
 
@@ -114,6 +117,8 @@ export const VirtualOfficeView: React.FC<{ companies: Company[] }> = ({ companie
   const [loading, setLoading] = useState(false);
   const [office, setOffice] = useState<OfficeState>(() => virtualOfficeStore.load());
   const [desk, setDesk] = useState<DeskKey>('payroll');
+  const [handoffCount, setHandoffCount] = useState(0);
+  const [no3d, setNo3d] = useState(false);
 
   const activeCompanies = useMemo(
     () => companies.filter((c) => c.status !== 'suspended').sort((a, b) => a.companyName.localeCompare(b.companyName, 'ko')),
@@ -221,45 +226,71 @@ export const VirtualOfficeView: React.FC<{ companies: Company[] }> = ({ companie
         </div>
       </div>
 
-      {/* Office floor: staff desks */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <StaffDesk
-          desk="payroll"
-          active={desk === 'payroll'}
-          onClick={() => setDesk('payroll')}
-          bubble={
-            loading
+      {/* Office floor: 3D 사무실 (WebGL 불가 시 2D 카드) */}
+      {(() => {
+        const overlays = {
+          payroll: {
+            ...STAFF.payroll,
+            bubble: loading
               ? '자문사 파일을 펼치는 중이에요…'
               : pendingHandoff > 0
                 ? `변동 ${pendingHandoff}건을 찾았어요. 확인 후 이음 님께 넘길게요.`
-                : `${yearMonth} 급여대장 ${ledgersReady}곳 정리 완료!`
-          }
-          stats={[
-            { label: '자문사 파일', value: files.length },
-            { label: '급여대장 작성', value: ledgersReady },
-            { label: '전달 대기 변동', value: pendingHandoff },
-          ]}
-        />
-        <StaffDesk
-          desk="insurance"
-          active={desk === 'insurance'}
-          onClick={() => setDesk('insurance')}
-          bubble={
-            loading
+                : `${yearMonth} 급여대장 ${ledgersReady}곳 정리 완료!`,
+            stats: [
+              { label: '자문사 파일', value: files.length },
+              { label: '급여대장 작성', value: ledgersReady },
+              { label: '전달 대기 변동', value: pendingHandoff },
+            ],
+          },
+          insurance: {
+            ...STAFF.insurance,
+            bubble: loading
               ? '인수인계 서류를 확인하는 중이에요…'
               : openFilings > 0
                 ? `신고할 건이 ${openFilings}건 있어요. 기한 빠른 순서로 처리할게요.`
                 : queue.length > 0
                   ? '넘겨받은 신고는 모두 끝냈어요.'
-                  : '아직 넘겨받은 신고가 없어요.'
-          }
-          stats={[
-            { label: '접수된 신고', value: queue.length },
-            { label: '처리 중', value: openFilings },
-            { label: '신고 완료', value: queue.length - openFilings },
-          ]}
-        />
-      </div>
+                  : '아직 넘겨받은 신고가 없어요.',
+            stats: [
+              { label: '접수된 신고', value: queue.length },
+              { label: '처리 중', value: openFilings },
+              { label: '신고 완료', value: queue.length - openFilings },
+            ],
+          },
+        };
+        const cards = (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {(['payroll', 'insurance'] as DeskKey[]).map((k) => (
+              <StaffDesk
+                key={k}
+                desk={k}
+                active={desk === k}
+                onClick={() => setDesk(k)}
+                bubble={overlays[k].bubble}
+                stats={overlays[k].stats}
+              />
+            ))}
+          </div>
+        );
+        if (no3d) return cards;
+        return (
+          <Suspense
+            fallback={
+              <div className="flex h-[360px] sm:h-[440px] items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-100 text-sm text-slate-500">
+                <Loader2 className="h-4 w-4 animate-spin" /> 사무실 문을 여는 중입니다…
+              </div>
+            }
+          >
+            <Office3D
+              staff={overlays}
+              active={desk}
+              onSelect={setDesk}
+              handoffCount={handoffCount}
+              onUnsupported={() => setNo3d(true)}
+            />
+          </Suspense>
+        );
+      })()}
 
       {loading && files.length === 0 ? (
         <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
@@ -271,6 +302,7 @@ export const VirtualOfficeView: React.FC<{ companies: Company[] }> = ({ companie
           yearMonth={yearMonth}
           handedOffIds={handedOffIds}
           onHandOff={(file, events) => {
+            setHandoffCount((c) => c + 1);
             setOffice(
               virtualOfficeStore.handOff(
                 file.company.id,
