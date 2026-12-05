@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const ts = require('/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript');
+const ts = require('typescript-api');
 const service = fs.readFileSync('src/services/messageService.ts', 'utf8');
 const util = fs.readFileSync('src/utils/firestoreQueryFallback.ts', 'utf8');
 const compiled = ts.transpileModule(util,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;

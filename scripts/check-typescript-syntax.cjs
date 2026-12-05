@@ -4,13 +4,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createRequire } = require('node:module');
-const globalTsPath = '/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript';
 let ts;
-try { ts = require('typescript'); } catch {
-  try { ts = require(globalTsPath); } catch {
-    console.error('TypeScript compiler not found. Install dependencies or a global TypeScript package.');
-    process.exit(2);
-  }
+try { ts = require('typescript-api'); } catch {
+  console.error('TypeScript compiler API not found. Run `bun install` (needs the typescript-api devDependency).');
+  process.exit(2);
 }
 const root = path.resolve(__dirname, '..');
 const files=[];
