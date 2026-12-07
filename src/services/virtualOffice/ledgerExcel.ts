@@ -176,6 +176,10 @@ export async function downloadLedgerExcel(input: LedgerExcelInput) {
   const a = document.createElement('a');
   a.href = url;
   a.download = `급여대장_${input.companyName}_${input.yearMonth}.xlsx`.replace(/[\\/:*?"<>|]/g, '_');
+  // 화면에 붙인 링크여야 브라우저가 파일 이름(download 속성)을 지킨다
+  a.style.display = 'none';
+  document.body.appendChild(a);
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
