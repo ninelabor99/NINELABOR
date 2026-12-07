@@ -111,11 +111,36 @@ const DDay: React.FC<{ deadline: string; done?: boolean }> = ({ deadline, done }
 
 // ---------------------------------------------------------------------------
 
-export const VirtualOfficeView: React.FC<{ companies: Company[] }> = ({ companies }) => {
+export interface OfficeDataSource {
+  getWorkersByCompany: (companyId: string) => Promise<Worker[]>;
+  getPayrollsByCompany: (companyId: string, yearMonth: string) => Promise<PayrollRecord[]>;
+}
+
+const liveDataSource: OfficeDataSource = {
+  getWorkersByCompany: (id) => firmService.getWorkersByCompany(id),
+  getPayrollsByCompany: (id, ym) => payrollService.getPayrollsByCompany(id, ym),
+};
+
+interface VirtualOfficeViewProps {
+  companies: Company[];
+  /** 기본값은 Firestore. 둘러보기 모드에서는 예시 데이터를 넘긴다. */
+  dataSource?: OfficeDataSource;
+  /** 진행상태 저장 공간 이름 (예시 모드는 'demo') */
+  storageNamespace?: string;
+}
+
+export const VirtualOfficeView: React.FC<VirtualOfficeViewProps> = ({
+  companies,
+  dataSource = liveDataSource,
+  storageNamespace,
+}) => {
   const [yearMonth, setYearMonth] = useState(() => todayStr().slice(0, 7));
   const [files, setFiles] = useState<CompanyFile[]>([]);
   const [loading, setLoading] = useState(false);
-  const [office, setOffice] = useState<OfficeState>(() => virtualOfficeStore.load());
+  const [office, setOffice] = useState<OfficeState>(() => {
+    virtualOfficeStore.setNamespace(storageNamespace);
+    return virtualOfficeStore.load();
+  });
   const [desk, setDesk] = useState<DeskKey>('payroll');
   const [handoffCount, setHandoffCount] = useState(0);
   const [no3d, setNo3d] = useState(false);
@@ -132,9 +157,9 @@ export const VirtualOfficeView: React.FC<{ companies: Company[] }> = ({ companie
       activeCompanies.map(async (company): Promise<CompanyFile> => {
         try {
           const [workers, payrolls, previousPayrolls] = await Promise.all([
-            firmService.getWorkersByCompany(company.id),
-            payrollService.getPayrollsByCompany(company.id, yearMonth),
-            payrollService.getPayrollsByCompany(company.id, prevYm),
+            dataSource.getWorkersByCompany(company.id),
+            dataSource.getPayrollsByCompany(company.id, yearMonth),
+            dataSource.getPayrollsByCompany(company.id, prevYm),
           ]);
           const rows = payrolls
             .map(toLedgerRow)
@@ -160,7 +185,7 @@ export const VirtualOfficeView: React.FC<{ companies: Company[] }> = ({ companie
     setFiles(result);
     setOffice(virtualOfficeStore.load());
     setLoading(false);
-  }, [activeCompanies, yearMonth]);
+  }, [activeCompanies, yearMonth, dataSource]);
 
   useEffect(() => {
     load();

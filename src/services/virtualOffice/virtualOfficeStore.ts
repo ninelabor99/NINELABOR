@@ -43,7 +43,9 @@ interface OfficeState {
   log: ActivityLogItem[];
 }
 
-const KEY = 'nine.virtualOffice.v1';
+const BASE_KEY = 'nine.virtualOffice.v1';
+/** 예시(데모) 모드는 별도 공간에 저장해 실제 업무일지와 섞이지 않게 한다. */
+let KEY = BASE_KEY;
 const MAX_LOG = 200;
 
 const empty = (): OfficeState => ({ filings: {}, handoffs: {}, log: [] });
@@ -70,6 +72,10 @@ function write(state: OfficeState): void {
 export const handoffKey = (companyId: string, yearMonth: string) => `${companyId}__${yearMonth}`;
 
 export const virtualOfficeStore = {
+  setNamespace(ns?: string) {
+    KEY = ns ? `${BASE_KEY}.${ns}` : BASE_KEY;
+  },
+
   load: read,
 
   getFiling(state: OfficeState, eventId: string): FilingState {
