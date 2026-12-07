@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
+    "office": "node scripts/open-office.cjs",
     "build": "vite build",
     "start": "tsx server.ts",
     "preview": "vite preview",
