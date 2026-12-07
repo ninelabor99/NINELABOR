@@ -123,7 +123,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
                 </section>
               ))}
               <p className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
-                이 내용은 서비스 화면 검토용 안내문입니다. 정식 약관·개인정보처리방침은 실제 운영 정보와 법률 검토를 거쳐 확정해야 합니다.
+                이 내용은 서비스 화면 검토용 안내문입니다. 정식 약관·개인정보처리방침은 실제 운영 정보와 법률 검토를 거쳐 확정해야 합니다. 서비스 이용료는 오프라인으로 안내 및 결제하며, 홈페이지에서는 자동결제 또는 카드 등록은 제공하지 않습니다.
               </p>
             </div>
           </div>

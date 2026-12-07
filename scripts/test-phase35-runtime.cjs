@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const ts = require('typescript');
+const ts = require('typescript-api');
 const crypto = require('node:crypto');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
