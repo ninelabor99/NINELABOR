@@ -1,0 +1,14 @@
+node_modules
+dist
+.git
+.github
+.env*
+!.env.example
+*.pem
+*.key
+*service-account*.json
+serviceAccountKey.json
+*.bat
+PHASE*
+UI_PHASE*
+OFFLINE_TEST_RESULTS.txt
