@@ -4,6 +4,7 @@
  */
 import type { Company, PayrollRecord, Worker } from '../../../types';
 import type { OfficeDataSource } from './VirtualOfficeView';
+import { CompanyPaySettings, defaultSettings } from '../../../services/virtualOffice/payrollCalc';
 
 const ym = (offset: number) => {
   const d = new Date();
@@ -17,7 +18,7 @@ const PREV = ym(-1);
 export const DEMO_COMPANIES: Company[] = [
   { id: 'demo-c1', companyName: '(예시) 나인테크', businessNumber: '000-00-00001', status: 'active', createdAt: '', updatedAt: '' },
   { id: 'demo-c2', companyName: '(예시) 한빛물류', businessNumber: '000-00-00002', status: 'active', createdAt: '', updatedAt: '' },
-  { id: 'demo-c3', companyName: '(예시) 새봄카페', businessNumber: '000-00-00003', status: 'active', createdAt: '', updatedAt: '' },
+  { id: 'demo-c3', companyName: '(예시) 참예우 김제', businessNumber: '000-00-00003', status: 'active', createdAt: '', updatedAt: '' },
 ];
 
 const w = (id: string, companyId: string, name: string, extra: Partial<Worker> = {}): Worker => ({
@@ -75,3 +76,27 @@ export const demoDataSource: OfficeDataSource = {
       .map((wk) => record(companyId, wk, amountOf(wk), month));
   },
 };
+
+/** 예시 사업장 급여 설정 (직원별 고정금액·국민연금 고지액·소득세) */
+export function demoPaySettings(companyId: string): CompanyPaySettings | undefined {
+  const company = DEMO_COMPANIES.find((c) => c.id === companyId);
+  if (!company) return undefined;
+  const s = defaultSettings(company.id, company.companyName);
+  const set = (id: string, base: number, nps: number, tax: number, meal = 200_000, car = 0) => {
+    s.workers[id] = { fixed: { base, meal, car }, npsFixed: nps, incomeTax: tax };
+  };
+  if (companyId === 'demo-c1') {
+    set('d1', 2_800_000, 128_250, 41_890, 200_000, 200_000);
+    set('d2', 3_100_000, 0, 59_370);
+    set('d3', 2_600_000, 118_750, 30_640);
+    set('d4', 3_600_000, 156_750, 101_090, 200_000, 200_000);
+  } else if (companyId === 'demo-c2') {
+    s.items = s.items.map((i) => (i.id === 'holiday' ? { ...i, kind: 'FIXED' as const } : i));
+    set('d5', 2_500_000, 113_400, 27_200);
+    s.workers.d5.fixed.holiday = 150_000;
+    set('d6', 2_400_000, 108_000, 24_000);
+  } else {
+    set('d7', 2_300_000, 0, 19_520);
+  }
+  return s;
+}

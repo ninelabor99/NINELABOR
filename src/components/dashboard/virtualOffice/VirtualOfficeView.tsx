@@ -42,6 +42,7 @@ import {
 
 // three.js 는 무거우므로 가상 사무실을 열 때만 불러온다.
 const Office3D = lazy(() => import('./Office3D'));
+const PayrollWorkbench = lazy(() => import('./PayrollWorkbench'));
 
 const EDI_SITE_URL = 'https://www.4insure.or.kr';
 
@@ -326,6 +327,9 @@ export const VirtualOfficeView: React.FC<VirtualOfficeViewProps> = ({
           files={files}
           yearMonth={yearMonth}
           handedOffIds={handedOffIds}
+          demo={storageNamespace === 'demo'}
+          onReload={load}
+          onLog={(m) => setOffice(virtualOfficeStore.log('PAYROLL', m))}
           onHandOff={(file, events) => {
             setHandoffCount((c) => c + 1);
             setOffice(
@@ -406,8 +410,12 @@ const PayrollDesk: React.FC<{
   yearMonth: string;
   handedOffIds: Set<string>;
   onHandOff: (file: CompanyFile, events: InsuranceEvent[]) => void;
-}> = ({ files, yearMonth, handedOffIds, onHandOff }) => {
+  demo?: boolean;
+  onReload: () => void;
+  onLog: (message: string) => void;
+}> = ({ files, yearMonth, handedOffIds, onHandOff, demo, onReload, onLog }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [view, setView] = useState<'make' | 'ledger'>('make');
   const selected = files.find((f) => f.company.id === selectedId) || files[0];
 
   if (files.length === 0) {
@@ -474,6 +482,38 @@ const PayrollDesk: React.FC<{
       {/* 선택한 자문사의 급여대장 */}
       {selected && totals && (
         <div className="space-y-4 min-w-0">
+          <div className="flex gap-1">
+            {([
+              ['make', '급여 만들기'],
+              ['ledger', '저장된 급여대장'],
+            ] as const).map(([k, label]) => (
+              <button
+                key={k}
+                onClick={() => setView(k)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
+                  view === k ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {view === 'make' ? (
+            <Suspense fallback={<div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white p-10 text-xs text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> 급여 계산기를 여는 중…</div>}>
+            <PayrollWorkbench
+              key={`${selected.company.id}-${yearMonth}`}
+              company={selected.company}
+              workers={selected.workers}
+              // 예시 모드는 예시 급여 기록(확정 상태)과 무관하게 설정값에서 바로 계산해 본다
+              payrolls={demo ? [] : selected.payrolls}
+              yearMonth={yearMonth}
+              demo={demo}
+              onSaved={onReload}
+              onLog={onLog}
+            />
+            </Suspense>
+          ) : (
           <div className="rounded-xl border border-slate-200 bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
@@ -539,6 +579,8 @@ const PayrollDesk: React.FC<{
               </div>
             )}
           </div>
+
+          )}
 
           {/* 변동 감지 결과 */}
           <div className="rounded-xl border border-slate-200 bg-white p-4">

@@ -1375,6 +1375,18 @@ service cloud.firestore {
     // WORKER can ONLY see their own payslip (employeeId matching uid or employeeId) when ACTIVE and status in ['CONFIRMED', 'PAID'].
     // DRAFT payrolls are DENIED for WORKER.
     // PENDING workers are DENIED.
+    // 사업장별 급여 설정 (지급항목·직원별 고정금액·국민연금 고지액·요율)
+    // - 해당 기업 지부의 ADMIN 만 문서 단위로 조회·저장, 삭제 금지
+    // - COMPANY·WORKER 접근 불가 (직원별 급여 설정이 들어 있음)
+    match /payroll_settings/{companyId} {
+      allow get: if isSignedIn() && adminCanAccessCompany(companyId);
+      allow create, update: if isSignedIn() && adminCanAccessCompany(companyId) &&
+        request.resource.data.get('companyId', '') == companyId &&
+        request.resource.data.get('updatedById', '') == request.auth.uid &&
+        request.resource.data.keys().hasOnly(['companyId', 'companyName', 'npsMode', 'items', 'workers', 'rates', 'noInsurance', 'updatedAt', 'updatedById']);
+      allow list, delete: if false;
+    }
+
     match /payrolls/{payrollId} {
       allow get, list: if isSignedIn() && (
         adminCanAccessOptionalCompany(resource.data) ||
